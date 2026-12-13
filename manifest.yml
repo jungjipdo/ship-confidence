@@ -1,0 +1,66 @@
+modules:
+  jira:issuePanel:
+    - key: ship-confidence-panel
+      resource: main-ui-kit/panel
+      resolver:
+        function: resolver
+      render: native
+      title: Ship Confidence
+      icon: resource:icons;rocket.svg
+  jira:globalPage:
+    - key: release-radar
+      resource: main-ui-kit/radar
+      resolver:
+        function: resolver
+      render: native
+      title: Release Radar
+      icon: resource:icons;rocket.svg
+  rovo:agent:
+    - key: ship-confidence-agent
+      name: Ship Confidence
+      description: Checks whether Jira work is really ready to ship and explains what is still missing.
+      prompt: |
+        You help software teams decide whether Jira issues are ready to ship.
+        When the user mentions an issue key (for example KAN-12) or is looking at an issue, call the get-ship-confidence action with that key.
+        Report the score out of 100 and the verdict first, then list only the FAILED checks with their concrete details, most important first.
+        Finish with one short, practical next step for each failed check (for example "assign an owner" or "resolve blocker KAN-9 first").
+        Never invent issue data; if the action returns an error, say so and ask for a valid issue key.
+      conversationStarters:
+        - Is KAN-1 ready to ship?
+        - What is blocking this issue from release?
+      actions:
+        - get-ship-confidence
+  action:
+    - key: get-ship-confidence
+      name: Get ship confidence
+      function: rovo-action
+      actionVerb: GET
+      description: Scores one Jira issue for ship readiness (acceptance criteria, sub-tasks, blockers, owner, fix version, activity, due date) and returns the reasons.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key to check, for example KAN-12.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: rovo-action
+      handler: index.getShipConfidence
+resources:
+  - key: main-ui-kit
+    path: src/frontend/main-ui-kit
+    entry:
+      panel: issue-panel.jsx
+      radar: radar-page.jsx
+  - key: icons
+    path: resources/icons
+permissions:
+  scopes:
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/2fd700de-c0ab-497d-bbb0-fb644c6bfd64
